@@ -315,13 +315,21 @@ function renderVerdict(){
   var hit = num(add.hit) || 0, total = num(add.total) || 0, need = num(add.need) || 0;
 
   var noBuy = (String(buy.mode) === 'none') || !(num(buy.factor) > 0);
+  /* 🔴 2026-12-08 与 v8 同口径（主人令「不买又仓位 80%，不自相矛盾么」）：
+     cap_pct 是环境天花板，× 今日因子才是「今日额度」；旧 pill 直接写「仓位上限」紧贴「不买」会自打嘴巴。 */
+  var _qF = num(buy.factor); if(!(_qF >= 0)) _qF = 1;
+  if(String(buy.mode) === 'none') _qF = 0;
+  var _q = (buy.quota_pct != null) ? num(buy.quota_pct)
+         : (pos.cap_pct == null ? null : Math.round(num(pos.cap_pct) * _qF * 10) / 10);
   var act = noBuy ? '不买' : (buy.mode_txt || '可动手');
   var actCls = String(head.stance) === 'attack' ? 'up' : (String(head.stance) === 'defense' ? 'down' : 'gold');
 
   var h = '<div class="act">'
     + '<div class="big ' + actCls + '">' + esc(act) + '</div>'
     + '<span class="pill mute">' + esc(head.icon || '') + ' ' + esc(head.label || '—') + '</span>'
-    + '<span class="pill mute">仓位上限 ' + (pos.cap_pct == null ? '—' : esc(pos.cap_pct) + '%') + '</span>'
+    + '<span class="pill ' + (_q != null && _q > 0 ? 'mute' : 'warn') + '">今日额度 '
+    + (_q == null ? '—' : esc(_q) + '%')
+    + (pos.cap_pct != null ? '（环境上限 ' + esc(pos.cap_pct) + '%）' : '') + '</span>'
     + '<span class="pill ' + (total > 0 && hit >= need ? 'up' : 'warn') + '">加仓条件 ' + hit + '/' + total + '</span>'
     + '</div>';
 
